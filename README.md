@@ -86,3 +86,11 @@ cd AgroSync-AgroControl
 flutter pub get
 flutter run
 ```
+## Pruebas Realizadas en Dispositivo Físico
+La primera versión funcional (`v1`) fue validada directamente en un teléfono físico Android mediante `flutter run`, verificando los siguientes escenarios:
+
+* **CREATE:** Registro de lotes de uva mediante formulario modal con validaciones de campos obligatorios, kilos mayores a `0` y grados °Brix entre `0` y `40`, guardando cada registro con `estado_sync = 'PENDIENTE'`.
+* **READ y Persistencia Offline:** Cierre completo de la aplicación desde las tareas recientes de Android y reapertura posterior, confirmando la recuperación íntegra de los registros desde SQLite (`agrocontrol_uriondo.db`) junto con la búsqueda por texto y el filtrado por variedad.
+* **UPDATE:** Edición de kilos cosechados y estado de calidad sobre un lote existente con actualización inmediata de contadores e interfaz mediante `AgroBloc`.
+* **DELETE:** Eliminación de registros previa confirmación en diálogo modal, despachando `EliminarLoteEvent` sin acceso directo de la vista a la base de datos.
+* **Active Recall:** Comprobación del bloqueo del botón *Comprobar / Revelar* con campo vacío, escritura obligatoria de la evocación, revelación comparativa con *Nota de campo*, autoevaluación (*Olvidado / Bien / Fácil*) y opción *Repasar solo olvidadas* en el resumen final.
