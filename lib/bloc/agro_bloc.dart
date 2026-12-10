@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import '../data/lote_repository.dart';
+import '../data/protocolos_data.dart';
 import '../models/lote_uva.dart';
+import '../models/protocolo_card.dart';
+import '../models/recall_state.dart';
 import 'agro_event.dart';
 import 'agro_state.dart';
 
 /// BLoC que ejecuta el ciclo cerrado UDF:
-/// Evento -> Repositorio SQLite -> Nuevo AgroState inmutable -> UI.
+/// Evento -> Lógica / Repositorio SQLite -> Nuevo AgroState inmutable -> UI.
 class AgroBloc {
   AgroBloc({LoteRepository? repository})
       : _repository = repository ?? LoteRepository();
@@ -27,7 +30,7 @@ class AgroBloc {
     }
   }
 
-  /// Único punto de entrada para las acciones de la UI.
+  /// Único punto de entrada para las acciones de toda la aplicación.
   void dispatch(AgroEvent event) {
     switch (event) {
       case CargarLotesEvent():
@@ -46,6 +49,16 @@ class AgroBloc {
         _cargarLotes(mostrarSpinner: false);
       case LimpiarMensajesEvent():
         _emit(_state.copyWith(limpiarMensajes: true));
+      case ActualizarIntentoRecallEvent(:final texto):
+        _actualizarIntentoRecall(texto);
+      case RevelarRespuestaRecallEvent():
+        _revelarRespuestaRecall();
+      case CalificarRecallEvent(:final calificacion):
+        _calificarRecall(calificacion);
+      case ReiniciarRecallEvent():
+        _emit(_state.copyWith(recall: RecallState.inicial(protocolosUriondo)));
+      case RepasarOlvidadasRecallEvent():
+        _repasarOlvidadasRecall();
     }
   }
 
@@ -89,7 +102,8 @@ class AgroBloc {
     } catch (e) {
       _emit(
         _state.copyWith(cargando: false, limpiarMensajes: true).copyWith(
-              mensajeError: e.toString().replaceFirst('Invalid argument(s): ', ''),
+              mensajeError:
+                  e.toString().replaceFirst('Invalid argument(s): ', ''),
             ),
       );
     }
@@ -106,7 +120,8 @@ class AgroBloc {
     } catch (e) {
       _emit(
         _state.copyWith(cargando: false, limpiarMensajes: true).copyWith(
-              mensajeError: e.toString().replaceFirst('Invalid argument(s): ', ''),
+              mensajeError:
+                  e.toString().replaceFirst('Invalid argument(s): ', ''),
             ),
       );
     }
@@ -127,6 +142,65 @@ class AgroBloc {
             ),
       );
     }
+  }
+
+  void _actualizarIntentoRecall(String texto) {
+    if (_state.recall.fase != FaseRecall.respondiendo) return;
+    _emit(
+      _state.copyWith(
+        recall: _state.recall.copyWith(intentoActual: texto),
+      ),
+    );
+  }
+
+  void _revelarRespuestaRecall() {
+    if (!_state.recall.puedeComprobar) return;
+    _emit(
+      _state.copyWith(
+        recall: _state.recall.copyWith(fase: FaseRecall.revelado),
+      ),
+    );
+  }
+
+  void _calificarRecall(CalificacionRecall calificacion) {
+    final recall = _state.recall;
+    if (recall.fase != FaseRecall.revelado) return;
+
+    final nuevasCalificaciones =
+        Map<String, CalificacionRecall>.from(recall.calificaciones)
+          ..[recall.tarjetaActual.id] = calificacion;
+    final inmutables =
+        Map<String, CalificacionRecall>.unmodifiable(nuevasCalificaciones);
+
+    final esUltima = recall.indiceActual >= recall.totalTarjetas - 1;
+    if (esUltima) {
+      _emit(
+        _state.copyWith(
+          recall: recall.copyWith(
+            calificaciones: inmutables,
+            fase: FaseRecall.finalizado,
+            intentoActual: '',
+          ),
+        ),
+      );
+    } else {
+      _emit(
+        _state.copyWith(
+          recall: recall.copyWith(
+            calificaciones: inmutables,
+            indiceActual: recall.indiceActual + 1,
+            fase: FaseRecall.respondiendo,
+            intentoActual: '',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _repasarOlvidadasRecall() {
+    final olvidadas = _state.recall.tarjetasOlvidadas;
+    if (olvidadas.isEmpty) return;
+    _emit(_state.copyWith(recall: RecallState.inicial(olvidadas)));
   }
 
   Future<void> dispose() async {

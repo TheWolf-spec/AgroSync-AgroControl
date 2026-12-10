@@ -6,6 +6,7 @@ import 'bloc/agro_bloc.dart';
 import 'bloc/agro_event.dart';
 import 'bloc/agro_state.dart';
 import 'screens/lotes_screen.dart';
+import 'screens/protocolos_recall_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +47,7 @@ class AgroHomeShell extends StatefulWidget {
 class _AgroHomeShellState extends State<AgroHomeShell> {
   late final AgroBloc _bloc;
   StreamSubscription<AgroState>? _msgSub;
+  int _tabActual = 0;
 
   @override
   void initState() {
@@ -81,18 +83,45 @@ class _AgroHomeShellState extends State<AgroHomeShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AgroControl • Uriondo'),
+        title: Text(
+          _tabActual == 0
+              ? 'AgroControl • Uriondo'
+              : 'Protocolos • Active Recall',
+        ),
       ),
       body: StreamBuilder<AgroState>(
         initialData: _bloc.state,
         stream: _bloc.stream,
         builder: (context, snapshot) {
           final state = snapshot.data ?? _bloc.state;
-          return LotesScreen(
-            state: state,
-            onEvent: _bloc.dispatch,
-          );
+          return _tabActual == 0
+              ? LotesScreen(
+                  state: state,
+                  onEvent: _bloc.dispatch,
+                )
+              : ProtocolosRecallScreen(
+                  recall: state.recall,
+                  onEvent: _bloc.dispatch,
+                );
         },
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabActual,
+        onDestinationSelected: (index) {
+          setState(() => _tabActual = index);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.agriculture_outlined),
+            selectedIcon: Icon(Icons.agriculture),
+            label: 'Lotes CRUD',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.psychology_outlined),
+            selectedIcon: Icon(Icons.psychology),
+            label: 'Protocolos',
+          ),
+        ],
       ),
     );
   }

@@ -1,11 +1,13 @@
 import '../models/lote_uva.dart';
+import '../models/protocolo_card.dart';
 
 /// Eventos (Intents) que la UI despacha hacia AgroBloc.
-/// La interfaz nunca muta listas ni llama directamente a SQLite.
+/// Cubren tanto el CRUD SQLite como el módulo Active Recall.
 sealed class AgroEvent {
   const AgroEvent();
 }
 
+// --- Eventos CRUD de Lotes ---
 final class CargarLotesEvent extends AgroEvent {
   const CargarLotesEvent();
 }
@@ -37,4 +39,27 @@ final class CambiarFiltroVariedadEvent extends AgroEvent {
 
 final class LimpiarMensajesEvent extends AgroEvent {
   const LimpiarMensajesEvent();
+}
+
+// --- Eventos de Active Recall (Protocolos de Campo) ---
+final class ActualizarIntentoRecallEvent extends AgroEvent {
+  const ActualizarIntentoRecallEvent(this.texto);
+  final String texto;
+}
+
+final class RevelarRespuestaRecallEvent extends AgroEvent {
+  const RevelarRespuestaRecallEvent();
+}
+
+final class CalificarRecallEvent extends AgroEvent {
+  const CalificarRecallEvent(this.calificacion);
+  final CalificacionRecall calificacion;
+}
+
+final class ReiniciarRecallEvent extends AgroEvent {
+  const ReiniciarRecallEvent();
+}
+
+final class RepasarOlvidadasRecallEvent extends AgroEvent {
+  const RepasarOlvidadasRecallEvent();
 }

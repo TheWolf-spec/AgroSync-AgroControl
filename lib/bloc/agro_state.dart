@@ -1,6 +1,7 @@
 import '../models/lote_uva.dart';
+import '../models/recall_state.dart';
 
-/// Única fuente de verdad inmutable para el ciclo UDF (UI = f(Estado)).
+/// Única fuente de verdad inmutable para toda la app (CRUD + Active Recall).
 final class AgroState {
   const AgroState({
     this.lotes = const [],
@@ -9,6 +10,7 @@ final class AgroState {
     this.variedadFiltro = 'Todas',
     this.mensajeError,
     this.mensajeExito,
+    this.recall = const RecallState(),
   });
 
   final List<LoteUva> lotes;
@@ -17,6 +19,7 @@ final class AgroState {
   final String variedadFiltro;
   final String? mensajeError;
   final String? mensajeExito;
+  final RecallState recall;
 
   double get totalKilos =>
       lotes.fold(0.0, (acum, lote) => acum + lote.kilosCosechados);
@@ -32,6 +35,7 @@ final class AgroState {
     String? mensajeError,
     String? mensajeExito,
     bool limpiarMensajes = false,
+    RecallState? recall,
   }) {
     return AgroState(
       lotes: lotes ?? this.lotes,
@@ -42,6 +46,7 @@ final class AgroState {
           limpiarMensajes ? null : (mensajeError ?? this.mensajeError),
       mensajeExito:
           limpiarMensajes ? null : (mensajeExito ?? this.mensajeExito),
+      recall: recall ?? this.recall,
     );
   }
 }
