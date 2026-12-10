@@ -29,6 +29,7 @@ final class LoteUva {
     'Cabernet Sauvignon',
     'Malbec',
     'Tannat',
+    'Merlot'
   ];
 
   static const List<String> estadosCalidad = [
