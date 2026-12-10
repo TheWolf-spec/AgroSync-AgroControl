@@ -1,6 +1,6 @@
 import '../models/protocolo_card.dart';
 
-/// Mazo fijo de 6 protocolos críticos de campo para operarios de Uriondo, Tarija.
+/// Mazo fijo de 7 protocolos críticos de campo para operarios de Uriondo, Tarija.
 const List<ProtocoloCard> protocolosUriondo = <ProtocoloCard>[
   ProtocoloCard(
     id: 'prot-brix-moscatel',
@@ -61,5 +61,15 @@ const List<ProtocoloCard> protocolosUriondo = <ProtocoloCard>[
         'Cuando supera el 5% de racimos con podredumbre (Botrytis), daño severo por granizo o presencia de cuerpos extraños.',
     notaCampo:
         'Separar el lote observado para selección manual en mesa antes de mezclarlo con fruta aprobada.',
+  ),
+  ProtocoloCard(
+    id: 'prot-desinfeccion-tijeras',
+    categoria: CategoriaProtocolo.sanidad,
+    pregunta:
+        '¿Qué procedimiento de higiene debe aplicarse a las tijeras de vendimia al cambiar de parcela o tras cortar racimos enfermos?',
+    respuestaOficial:
+        'Lavar y desinfectar las hojas con solución de hipoclorito de sodio diluido o alcohol al 70% antes de continuar la cosecha.',
+    notaCampo:
+        'Evita la transmisión mecánica de hongos (Botrytis u oídio) y la contaminación cruzada entre lotes sanos.',
   ),
 ];
