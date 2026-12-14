@@ -2,7 +2,7 @@ import '../models/lote_uva.dart';
 import '../models/protocolo_card.dart';
 
 /// Eventos (Intents) que la UI despacha hacia AgroBloc.
-/// Cubren tanto el CRUD SQLite como el módulo Active Recall.
+/// Cubren CRUD SQLite, Active Recall y procesos concurrentes en segundo plano.
 sealed class AgroEvent {
   const AgroEvent();
 }
@@ -62,4 +62,27 @@ final class ReiniciarRecallEvent extends AgroEvent {
 
 final class RepasarOlvidadasRecallEvent extends AgroEvent {
   const RepasarOlvidadasRecallEvent();
+}
+
+// --- Eventos de Concurrencia, Isolates y Control de Errores (Act. 6) ---
+final class IniciarProcesamientoMasivoEvent extends AgroEvent {
+  const IniciarProcesamientoMasivoEvent({this.cantidad = 4000});
+  final int cantidad;
+}
+
+final class CambiarSimulacionFalloRedEvent extends AgroEvent {
+  const CambiarSimulacionFalloRedEvent(this.activo);
+  final bool activo;
+}
+
+final class SincronizarRedEvent extends AgroEvent {
+  const SincronizarRedEvent();
+}
+
+final class LimpiarErrorRedEvent extends AgroEvent {
+  const LimpiarErrorRedEvent();
+}
+
+final class EliminarLotesSimuladosEvent extends AgroEvent {
+  const EliminarLotesSimuladosEvent();
 }

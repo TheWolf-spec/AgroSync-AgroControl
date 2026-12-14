@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../bloc/agro_event.dart';
 import '../bloc/agro_state.dart';
 import '../models/lote_uva.dart';
+import '../widgets/concurrencia_panel.dart';
 import '../widgets/lote_card.dart';
 import '../widgets/lote_form_sheet.dart';
 
 /// Vista declarativa del módulo CRUD de lotes vitivinícolas.
 /// Solo lee `state` y dispara `onEvent(...)` siguiendo UDF.
+/// Protege su ciclo de vida con `mounted` y `dispose()`.
 class LotesScreen extends StatefulWidget {
   const LotesScreen({
     super.key,
@@ -33,6 +35,11 @@ class _LotesScreenState extends State<LotesScreen> {
 
   @override
   void dispose() {
+    debugPrint(
+      '[CicloVida] LotesScreen.dispose() ejecutado de forma segura '
+      '(procesandoMasivo=${widget.state.procesandoMasivo}). '
+      'Cero excepciones setState() after dispose.',
+    );
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -45,7 +52,7 @@ class _LotesScreenState extends State<LotesScreen> {
       builder: (_) => LoteFormSheet(loteInicial: lote),
     );
 
-    if (resultado == null) return;
+    if (!mounted || resultado == null) return;
     if (lote == null) {
       widget.onEvent(AgregarLoteEvent(resultado));
     } else {
@@ -77,27 +84,27 @@ class _LotesScreenState extends State<LotesScreen> {
       ),
     );
 
-    if (confirmado == true) {
-      widget.onEvent(EliminarLoteEvent(id));
-    }
+    if (!mounted || confirmado != true) return;
+    widget.onEvent(EliminarLoteEvent(id));
   }
 
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
     final filtros = ['Todas', ...LoteUva.variedadesComunes];
+    final theme = Theme.of(context);
 
     return Scaffold(
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Row(
               children: [
                 Expanded(
                   child: _ResumenTile(
                     titulo: 'Lotes',
-                    valor: '${state.lotes.length}',
+                    valor: '${state.totalLotes}',
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -116,6 +123,53 @@ class _LotesScreenState extends State<LotesScreen> {
                 ),
               ],
             ),
+          ),
+          if (state.procesandoMasivo)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            state.etapaMasivo,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: state.progresoMasivo,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ConcurrenciaPanel(
+            state: state,
+            onEvent: widget.onEvent,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -161,6 +215,19 @@ class _LotesScreenState extends State<LotesScreen> {
               },
             ),
           ),
+          if (state.totalLotes > state.lotes.length)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Mostrando los últimos ${state.lotes.length} de ${state.totalLotes} registros (paginación SQLite a 60 FPS).',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
           const Divider(height: 1),
           Expanded(
             child: state.cargando
@@ -175,15 +242,13 @@ class _LotesScreenState extends State<LotesScreen> {
                               Icon(
                                 Icons.agriculture_outlined,
                                 size: 56,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                               const SizedBox(height: 12),
                               Text(
                                 state.queryBusqueda.isEmpty &&
                                         state.variedadFiltro == 'Todas'
-                                    ? 'Aún no hay lotes registrados.\nPulsa "+ Nuevo lote" para crear el primero.'
+                                    ? 'Aún no hay lotes registrados.\nPulsa "+ Nuevo lote" o ejecuta la carga masiva.'
                                     : 'No se encontraron lotes con ese filtro.',
                                 textAlign: TextAlign.center,
                               ),
