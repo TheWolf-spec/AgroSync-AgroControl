@@ -104,3 +104,11 @@ Sobre la arquitectura UDF existente (`AgroBloc` + `StreamController`), se incorp
 * **Inserción en lote (`Batch`) y flujo reactivo:** `LoteRepository.insertarLotesEnBloque()` persiste bloques de 200 registros dentro de transacciones asíncronas de SQLite (`db.transaction` + `txn.batch()`), mientras `AgroBloc` emite el progreso y totales agregados (`obtenerResumen`) por `StreamController` hacia `StreamBuilder<AgroState>`.
 * **Control de red y timeouts:** `NetworkSyncService.sincronizarPendientes()` aplica `.timeout(Duration(seconds: 2))` y `AgroBloc` captura explícitamente `TimeoutException` y `SocketException`, mostrando en `lib/widgets/concurrencia_panel.dart` un panel de error recuperable con botón **Reintentar** sin perder los datos locales.
 * **Protección de ciclo de vida (`mounted` / `dispose`):** `LotesScreen` valida `if (!mounted) return;` después de cada `await` y libera su `TextEditingController` en `dispose()`; `AgroBloc` verifica `_controller.isClosed` antes de cada emisión, eliminando excepciones `setState() called after dispose()` al cambiar de pantalla durante cargas activas.
+
+
+## Ecosistema Híbrido Offline-First (Actividad 7)
+Evolución de **AgroControl** a una arquitectura distribuida resiliente de 3 nodos adaptada a la entidad `LoteUva`:
+
+* **Nodo 1 — BD Central en Windows (`PostgreSQL`):** Base de datos `agrocontrol_central` con tabla `lotes_uva` generada automáticamente por EF Core (`Guid` como PK global, `UpdatedAtMs` en Epoch UTC y `IsDeleted` para borrado lógico).
+* **Nodo 2 — Web API Intermediaria (`backend_dotnet/`):** ASP.NET Core con separación estricta (`Models`, `DTOs`, `Data`, `Repositories`, `Controllers`). Endpoints `GET /api/sync/pull` y `POST /api/sync/push` con transacciones atómicas, idempotencia por UUID y resolución de conflictos *Last-Write-Wins* (LWW).
+* **Nodo 3 — App Cliente Local (`lib/offline_sync/`):** Flutter + Drift (SQLite como Única Fuente de Verdad) con los 5 metadatos (`id`, `remoteId`, `syncStatus`, `updatedAtMs`, `isDeleted`), interfaz reactiva mediante `StreamBuilder` filtrando `isDeleted == false`, y motor `SyncEngine` con transacciones atómicas fuera de las llamadas HTTP.

@@ -1,0 +1,11 @@
+@AgroControl.Api_HostAddress = http://localhost:5234
+
+GET {{AgroControl.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{AgroControl.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
