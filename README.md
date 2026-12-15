@@ -94,3 +94,13 @@ La primera versión funcional (`v1`) fue validada directamente en un teléfono f
 * **UPDATE:** Edición de kilos cosechados y estado de calidad sobre un lote existente con actualización inmediata de contadores e interfaz mediante `AgroBloc`.
 * **DELETE:** Eliminación de registros previa confirmación en diálogo modal, despachando `EliminarLoteEvent` sin acceso directo de la vista a la base de datos.
 * **Active Recall:** Comprobación del bloqueo del botón *Comprobar / Revelar* con campo vacío, escritura obligatoria de la evocación, revelación comparativa con *Nota de campo*, autoevaluación (*Olvidado / Bien / Fácil*) y opción *Repasar solo olvidadas* en el resumen final.
+
+
+
+## Concurrencia, Isolates y Control de Errores (Actividad 6)
+Sobre la arquitectura UDF existente (`AgroBloc` + `StreamController`), se incorporaron controles de resiliencia, paralelismo real y manejo seguro de concurrencia orientados a teléfonos Android de gama de entrada en Uriondo, Tarija:
+
+* **Procesamiento paralelo en CPU (`Isolate.run`):** `lib/services/lote_isolate_processor.dart` ejecuta la función pura `generarYValidarLotesEnIsolate(4000)` en un Isolate separado sin memoria compartida, aislando automáticamente los registros corruptos (kilos $\le 0$, productor vacío o °Brix fuera de `0–40`) sin detener el lote ni bloquear el *Main Isolate*.
+* **Inserción en lote (`Batch`) y flujo reactivo:** `LoteRepository.insertarLotesEnBloque()` persiste bloques de 200 registros dentro de transacciones asíncronas de SQLite (`db.transaction` + `txn.batch()`), mientras `AgroBloc` emite el progreso y totales agregados (`obtenerResumen`) por `StreamController` hacia `StreamBuilder<AgroState>`.
+* **Control de red y timeouts:** `NetworkSyncService.sincronizarPendientes()` aplica `.timeout(Duration(seconds: 2))` y `AgroBloc` captura explícitamente `TimeoutException` y `SocketException`, mostrando en `lib/widgets/concurrencia_panel.dart` un panel de error recuperable con botón **Reintentar** sin perder los datos locales.
+* **Protección de ciclo de vida (`mounted` / `dispose`):** `LotesScreen` valida `if (!mounted) return;` después de cada `await` y libera su `TextEditingController` en `dispose()`; `AgroBloc` verifica `_controller.isClosed` antes de cada emisión, eliminando excepciones `setState() called after dispose()` al cambiar de pantalla durante cargas activas.
