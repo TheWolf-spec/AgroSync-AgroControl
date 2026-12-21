@@ -51,3 +51,7 @@ app.*.map.json
 backend_dotnet/bin/
 backend_dotnet/obj/
 backend_dotnet/.vs/
+
+android/key.properties
+*.jks
+*.keystoregit check-ignore -v android/key.properties android/app/agrocontrol-release.jks
